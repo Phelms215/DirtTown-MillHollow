@@ -133,6 +133,9 @@ bad = 0
 def check(ok, what):
     global bad; bad += not ok; print("  ok   " if ok else "  WRONG", what)
 import tomllib; d = tomllib.load(open(D + "mill_hollow.toml", "rb"))
+def said(tool, *keys): return [tuple(r.get(k) for k in keys) for r in d["recipe"] if r["tool"] == tool]      # what the file says, row by row
+def size(file):                                                     # of a grey picture of 16 bits
+    b = open(file, "rb").read(26) if os.path.isfile(file) else b""; return struct.unpack(">2I", b[16:24]) if b[:8] == b"\x89PNG\r\n\x1a\n" and b[24:] == b"\x10\0" else None
 lot = SURE[LOT[2]:LOT[3], LOT[0]:LOT[1]]; valley = off < 0; dry = valley & (Z > 160)
 check(high.min() >= 0 and high.max() < HIGH, f"heights {SURE.min():.1f} to {SURE.max():.1f} m, inside the picture's range")
 check(slope.max() < 50, f"steepest {slope.max():.0f} degrees; {100 * (slope > 41).mean():.1f}% over 41")
@@ -144,6 +147,13 @@ n = np.array([(t[0], t[1]) for t in trees]); onlot = ((n[:, 0] > LOT[0]) & (n[:,
 check(7000 < len(trees) < 14000, f"{len(trees)} trees, {len(trees) / 58.98:.0f} a hectare (the game's Valley has 71), {onlot} on the lot")
 check(max(abs(np.diff([at(SURE, *(min(v, 767) for v in p)) for p in ROAD]))) < 2, "the road climbs gently")
 check(abs(sum(t for _, t in LAYERS) - BASE) < 1e-9 and d["avatar"]["position"] == [OPEN[0], OPEN[1] + 8], "layers and avatar agree")
+pictures = said("heightmap", "file", "at", "sx", "sz", "low", "high")
+check(pictures == [("terrain.png", [N // 2, N // 2], N, N, 0, HIGH)] and size(D + pictures[0][0]) == (N, N), f"the file has the mountains, from a picture of {N} x {N} points beside it")
+check(said("swamp", "x", "z", "height") == [(*SWAMP, LEVEL)], f"the file has the swamp at {SWAMP[0]}, {SWAMP[1]} with its water at {LEVEL} m")
+check(said("road", "points", "width") == [([list(p) for p in ROAD], 8)], "the file has the road, from the edge to the woods")
+check(said("spawn", "machine", "x", "z", "yaw_deg") == [("avatar", *d["avatar"]["position"], d["avatar"]["yaw"])], "the file puts you down where [avatar] says, and no machine")
+check(said("attachment", "name", "x", "z", "yaw_deg") == [("forward_station", OPEN[0] - 14, OPEN[1] + 6, 90)] and not said("machine"), "the file has the station in the clearing, and nothing else that stands there")
+check(said("tree", "x", "z", "species", "scale", "seed") == [(float(num(x)), float(num(z)), k, float(num(s)), i + 1) for i, (x, z, k, s) in enumerate(trees)], f"the file has all {len(trees)} trees, each as it was planned")
 img = np.zeros((N, N, 3)) + (104, 134, 66); img *= np.clip(1 - .55 * gx - .35 * gz, .4, 1.5)[..., None]
 for x, z, k, s in trees: c = {"pine": (38, 84, 46), "birch": (150, 176, 88), "oak": (74, 120, 44)}[k]; q = 2; img[max(int(z) - q, 0):int(z) + q + 1, max(int(x) - q, 0):int(x) + q + 1] = np.array(c) * np.clip(1 - .55 * at(gx, x, z) - .35 * at(gz, x, z), .4, 1.5)
 img[(dist < 4)] = (62, 62, 66); img[water] = (62, 112, 160)
