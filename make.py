@@ -35,6 +35,8 @@ SURE = BASE + high
 # ---- where things are
 ROAD = [(330, 768), (330, 744), (330, 716)]                          # only the way in: it stops where the woods begin
 OPEN = (330, 690, 30, 26)                                           # the clearing at its end: middle, half sizes. Room for what a company has brought
+IRON = [(222, 312), (219, 322), (221, 332), (224, 340), (222, 348)]; IRON_R, IRON_DEEP = 6, 3      # ironstone at the foot of the west mountain: open to see, and easy to get at
+GOLD = [(592, 118), (599, 123), (603, 131), (610, 136), (614, 143)]; GOLD_R, GOLD_DEEP = 1, 2.5      # a thin vein in a crag up the east mountain, far from the road
 LOT = (330, 440, 440, 550)                                          # x0, x1, z0, z1: not marked on the map, only checked: flat ground beside the swamp for something big
 def to_road(x, z):
     d = np.full(np.shape(x), 1e9)
@@ -100,8 +102,12 @@ row(f'{{ tool = "road", id = "edit:0", layers = "paved", grade = false, width = 
 say("Where you start, and the station. Nothing else stands on the map")
 row(f'{{ tool = "spawn", machine = "avatar", x = {OPEN[0]}, z = {OPEN[1] + 8}, yaw_deg = 0, group = "Crew" }},')
 row(f'{{ tool = "attachment", name = "forward_station", x = {OPEN[0] - 14}, z = {OPEN[1] + 6}, yaw_deg = 90, group = "Station" }},')
+say("Ore. Last, so that every row above keeps its number. paint swaps the ground for it, down to `thickness` metres")
+stroke("paint", f'material = "rusty_ore", thickness = {IRON_DEEP}, density = 1, ', IRON, IRON_R, .8, "Ore")
+stroke("paint", 'material = "rock", thickness = 3.5, density = 1, ', GOLD, 5.5, .7, "Ore")
+stroke("paint", f'material = "gold_ore", thickness = {GOLD_DEEP}, density = 1, ', GOLD, GOLD_R, 1, "Ore")
 
-out = 'name = "Mill Hollow"\n# A flat valley between two mountains, thick with trees, and a swampy hollow in the middle. Empty: nothing is built on it. 768 x 768 m, only things from the game itself.\n'
+out = 'name = "Mill Hollow"\n# A flat valley between two mountains, thick with trees, and a swampy hollow in the middle. Empty: nothing is built on it. 768 x 768 m. The gold ore comes with this mod (mod.toml), everything else is from the game itself.\n'
 out += '# Written by make.py. x and z are metres on the map, y is height. The valley floor lies at about 15 m.\n\nrecipe = [\n' + "\n".join(rows) + "\n]\n"
 out += f'''
 [site]
@@ -109,7 +115,7 @@ byline = "A wooded valley with a swamp in the middle. Clear it, drain it, build 
 cells = 512
 cell_size = 0.25
 base = 0.0
-materials = ["sand", "gravel", "clay", "dirt", "topsoil", "duff", "moraine", "snow", "ice", "rock", "concrete", "asphalt", "quartz", "quartz_gravel", "rusty_ore", "blue_ore_2"]
+materials = ["sand", "gravel", "clay", "dirt", "topsoil", "duff", "moraine", "snow", "ice", "rock", "concrete", "asphalt", "gold_ore", "quartz_gravel", "rusty_ore", "blue_ore_2"]
 layers = [
 {chr(10).join(f'  {{ material = "{m}", thickness = {t}, density = 1 }},' for m, t in LAYERS)}
 ]
@@ -154,9 +160,18 @@ check(said("road", "points", "width") == [([list(p) for p in ROAD], 8)], "the fi
 check(said("spawn", "machine", "x", "z", "yaw_deg") == [("avatar", *d["avatar"]["position"], d["avatar"]["yaw"])], "the file puts you down where [avatar] says, and no machine")
 check(said("attachment", "name", "x", "z", "yaw_deg") == [("forward_station", OPEN[0] - 14, OPEN[1] + 6, 90)] and not said("machine"), "the file has the station in the clearing, and nothing else that stands there")
 check(said("tree", "x", "z", "species", "scale", "seed") == [(float(num(x)), float(num(z)), k, float(num(s)), i + 1) for i, (x, z, k, s) in enumerate(trees)], f"the file has all {len(trees)} trees, each as it was planned")
+sites, known = tomllib.load(open("mod/mod.toml", "rb"))["site_edit"], d["site"]["materials"]
+brought = [m["name"] for e in sites for m in tomllib.loads(e["append"])["material"]]
+check(len(known) <= 16 and len(set(known)) == len(known) and brought == ["gold_ore"] and all(r["material"] in known for r in d["recipe"] if r["tool"] == "paint"), f"{len(known)} materials, no more than the game takes; gold_ore comes with mod.toml, and every painted one is in the list")
+for name, p, r, deep, price in (("iron", IRON, IRON_R, IRON_DEEP, 200), ("gold", GOLD, GOLD_R, GOLD_DEEP, tomllib.loads(sites[0]["append"])["material"][0]["price"])):
+    m2 = 2 * r * sum(math.dist(a, b) for a, b in zip(p, p[1:])) + math.pi * r * r; s = [at(slope, x, z) for x, z in p]
+    check(max(s) < 32 and min(at(far, x, z) for x, z in p) > 1.5, f"{name}: about {m2 * deep:.0f} m3, {m2 * deep * 3:.0f} t, worth {m2 * deep * 3 * price / 1000:.0f} thousand at most, on a slope of up to {max(s):.0f} degrees, {min(at(SURE, x, z) for x, z in p):.0f} to {max(at(SURE, x, z) for x, z in p):.0f} m high")
 img = np.zeros((N, N, 3)) + (104, 134, 66); img *= np.clip(1 - .55 * gx - .35 * gz, .4, 1.5)[..., None]
 for x, z, k, s in trees: c = {"pine": (38, 84, 46), "birch": (150, 176, 88), "oak": (74, 120, 44)}[k]; q = 2; img[max(int(z) - q, 0):int(z) + q + 1, max(int(x) - q, 0):int(x) + q + 1] = np.array(c) * np.clip(1 - .55 * at(gx, x, z) - .35 * at(gz, x, z), .4, 1.5)
 img[(dist < 4)] = (62, 62, 66); img[water] = (62, 112, 160)
+for p, r, c in ((IRON, IRON_R, (168, 69, 33)), (GOLD, 4, (240, 190, 40))):
+    for a, b in zip(p, p[1:]):
+        for t in np.linspace(0, 1, 12): x, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t; img[np.hypot(X - x, Z - z) < r] = c
 for x0, x1, z0, z1 in (LOT,): img[z0, x0:x1] = img[z1, x0:x1] = img[z0:z1, x0] = img[z0:z1, x1] = (255, 236, 150)
 png("preview.png", np.clip(img, 0, 255).astype(np.uint8), False)
 sys.exit(bool(bad))

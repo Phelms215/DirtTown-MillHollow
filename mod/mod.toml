@@ -1,5 +1,45 @@
 name = "Mill Hollow"
-version = "0.1.0"
+version = "0.2.0"
 author = "Phelms215"
-description = "A flat valley between two mountains, thick with trees, with a swampy hollow in the middle. Nothing is built on it yet."
+description = "A flat valley between two mountains, thick with trees, with a swampy hollow in the middle. Nothing is built on it yet. There is iron in one mountain and gold in the other."
 loader = "4.0"
+
+# Gold ore: the game has none. It digs like the game's ironstone and sells for more than any other ore.
+[[site_edit]]
+file = "materials/materials.toml"
+append = '''
+
+[[material]]
+name = "gold_ore"
+prized = true
+default = false
+label = "gold ore"
+repose_deg = 42.0
+slide_deg = 30.0
+cohesion = 0.6
+rate = 0.3
+bulk_density = 3000
+price = 1500
+bearing = 1200000
+cut = 300000
+wet_bearing = 0.9
+swell = 0.05
+shear_friction = 1.6
+shear_friction_wet = 1.4
+tensile = 25000
+shear_depth = 0.02
+compact_pressure = 55000
+regrow = 4
+grain_friction = 0.85
+grain_friction_dynamic = 0.68
+grain_rolling = 0.85
+grain_restitution = 0.1
+grain_cohesion = 0.0
+color = [0.80, 0.60, 0.20]
+shade = [0.42, 0.34, 0.24]
+light = [1.00, 0.85, 0.40]
+shape = 2.0
+vary_color = [0.60, 0.58, 0.55]
+vary = 0.25
+vary_scale = 0.2
+'''

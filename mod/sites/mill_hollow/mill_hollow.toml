@@ -1,5 +1,5 @@
 name = "Mill Hollow"
-# A flat valley between two mountains, thick with trees, and a swampy hollow in the middle. Empty: nothing is built on it. 768 x 768 m, only things from the game itself.
+# A flat valley between two mountains, thick with trees, and a swampy hollow in the middle. Empty: nothing is built on it. 768 x 768 m. The gold ore comes with this mod (mod.toml), everything else is from the game itself.
 # Written by make.py. x and z are metres on the map, y is height. The valley floor lies at about 15 m.
 
 recipe = [
@@ -8628,6 +8628,11 @@ recipe = [
   # ---- Where you start, and the station. Nothing else stands on the map
   { tool = "spawn", machine = "avatar", x = 330, z = 698, yaw_deg = 0, group = "Crew" },
   { tool = "attachment", name = "forward_station", x = 316, z = 696, yaw_deg = 90, group = "Station" },
+
+  # ---- Ore. Last, so that every row above keeps its number. paint swaps the ground for it, down to `thickness` metres
+  { tool = "paint", material = "rusty_ore", thickness = 3, density = 1, x = 222, z = 312, radius = 6, hardness = 0.8, points = [[222, 312, 0], [219, 322, 0], [221, 332, 0], [224, 340, 0], [222, 348, 0]], group = "Ore" },
+  { tool = "paint", material = "rock", thickness = 3.5, density = 1, x = 592, z = 118, radius = 5.5, hardness = 0.7, points = [[592, 118, 0], [599, 123, 0], [603, 131, 0], [610, 136, 0], [614, 143, 0]], group = "Ore" },
+  { tool = "paint", material = "gold_ore", thickness = 2.5, density = 1, x = 592, z = 118, radius = 1, hardness = 1, points = [[592, 118, 0], [599, 123, 0], [603, 131, 0], [610, 136, 0], [614, 143, 0]], group = "Ore" },
 ]
 
 [site]
@@ -8635,7 +8640,7 @@ byline = "A wooded valley with a swamp in the middle. Clear it, drain it, build 
 cells = 512
 cell_size = 0.25
 base = 0.0
-materials = ["sand", "gravel", "clay", "dirt", "topsoil", "duff", "moraine", "snow", "ice", "rock", "concrete", "asphalt", "quartz", "quartz_gravel", "rusty_ore", "blue_ore_2"]
+materials = ["sand", "gravel", "clay", "dirt", "topsoil", "duff", "moraine", "snow", "ice", "rock", "concrete", "asphalt", "gold_ore", "quartz_gravel", "rusty_ore", "blue_ore_2"]
 layers = [
   { material = "dirt", thickness = 7.15, density = 1 },
   { material = "gravel", thickness = 2, density = 1 },
